@@ -7,18 +7,42 @@ const app = express();
 
 app.use(express.json());
 
-console.log("TOKEN =", process.env.HF_TOKEN);
+console.log("HF TOKEN LOADED:", !!process.env.HF_TOKEN);
 
+// =========================
+// Root Endpoint
+// =========================
 app.get("/", (req, res) => {
     res.send("Welcome to GenAI Project");
 });
 
+// =========================
+// Health Check Endpoint
+// =========================
+app.get("/health", (req, res) => {
+    res.status(200).json({
+        status: "UP",
+        service: "GenAI Project",
+        model: "meta-llama/Llama-3.1-8B-Instruct"
+    });
+});
+
+// =========================
+// Chat Endpoint
+// =========================
 app.post("/chat", async (req, res) => {
     console.log("CHAT API HIT");
+
     try {
         const prompt = req.body.prompt;
 
-        console.log("Using model: openai/gpt-oss-20b");
+        if (!prompt) {
+            return res.status(400).json({
+                error: "Prompt is required"
+            });
+        }
+
+        console.log("Using model: meta-llama/Llama-3.1-8B-Instruct");
         console.log("Prompt:", prompt);
 
         const response = await axios.post(
@@ -40,26 +64,46 @@ app.post("/chat", async (req, res) => {
             }
         );
 
-        res.json(response.data);
+        const answer =
+            response.data.choices[0].message.content;
+
+        res.status(200).json({
+            success: true,
+            prompt: prompt,
+            answer: answer
+        });
 
     } catch (error) {
-    console.log("FULL ERROR");
 
-    if (error.response) {
-        console.log("STATUS:", error.response.status);
-        console.log("DATA:", JSON.stringify(error.response.data, null, 2));
+        console.log("========== ERROR ==========");
 
-        return res.status(error.response.status).json(error.response.data);
+        if (error.response) {
+            console.log("STATUS:", error.response.status);
+            console.log(
+                "DATA:",
+                JSON.stringify(error.response.data, null, 2)
+            );
+
+            return res.status(error.response.status).json({
+                success: false,
+                error: error.response.data
+            });
+        }
+
+        console.log(error.message);
+
+        return res.status(500).json({
+            success: false,
+            error: error.message
+        });
     }
-
-    console.log(error.message);
-
-    return res.status(500).json({
-        error: error.message
-    });
-}
 });
 
-app.listen(3000, () => {
-    console.log("Server Running on Port 3000");
+// =========================
+// Server Start
+// =========================
+const PORT = 3000;
+
+app.listen(PORT, () => {
+    console.log(`Server Running on Port ${PORT}`);
 });
