@@ -2,18 +2,22 @@ require("dotenv").config();
 
 const express = require("express");
 const axios = require("axios");
+const path = require("path");
 
 const app = express();
 
 app.use(express.json());
 
+// Serve static files from public folder
+app.use(express.static("public"));
+
 console.log("HF TOKEN LOADED:", !!process.env.HF_TOKEN);
 
 // =========================
-// Root Endpoint
+// Home Page
 // =========================
 app.get("/", (req, res) => {
-    res.send("Welcome to GenAI Project");
+    res.sendFile(path.join(__dirname, "public", "index.html"));
 });
 
 // =========================
@@ -31,13 +35,16 @@ app.get("/health", (req, res) => {
 // Chat Endpoint
 // =========================
 app.post("/chat", async (req, res) => {
+
     console.log("CHAT API HIT");
 
     try {
+
         const prompt = req.body.prompt;
 
         if (!prompt) {
             return res.status(400).json({
+                success: false,
                 error: "Prompt is required"
             });
         }
@@ -78,9 +85,8 @@ app.post("/chat", async (req, res) => {
         console.log("========== ERROR ==========");
 
         if (error.response) {
-            console.log("STATUS:", error.response.status);
+
             console.log(
-                "DATA:",
                 JSON.stringify(error.response.data, null, 2)
             );
 
@@ -100,10 +106,10 @@ app.post("/chat", async (req, res) => {
 });
 
 // =========================
-// Server Start
+// Start Server
 // =========================
 const PORT = 3000;
 
 app.listen(PORT, () => {
     console.log(`Server Running on Port ${PORT}`);
-});
+});                                      
